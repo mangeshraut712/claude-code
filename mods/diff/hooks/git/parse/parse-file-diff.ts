@@ -3,6 +3,7 @@ import { cutHunks } from '../cut-hunks'
 import { hunkOf } from '../hunk-of'
 import { LARGE_FILE_HUNKS } from '../large-file-hunks'
 import type Types from '../types'
+import { FILE_HEADER_START } from './file-header-start'
 import { HUNK_HEADER } from './hunk-header'
 import { isBodyLine } from './is-body-line'
 
@@ -29,12 +30,23 @@ export function parseFileDiff(stdout: string): Types.FileHunks {
 
   return {
     ...cutHunks(
-      headerRows.map((at, ordinal) =>
-        hunkOf(
-          HUNK_HEADER.exec(rows[at] ?? '')?.groups,
-          rows.slice(at + 1, headerRows[ordinal + 1]).filter(isBodyLine),
-        ),
-      ),
+      headerRows.map((at, ordinal) => {
+        const lines: string[] = []
+
+        // A type change has two patches. The second patch's --- and +++
+        // headers would otherwise look like edits in the first patch.
+        for (const row of rows.slice(at + 1, headerRows[ordinal + 1])) {
+          if (row.startsWith(FILE_HEADER_START)) {
+            break
+          }
+
+          if (isBodyLine(row)) {
+            lines.push(row)
+          }
+        }
+
+        return hunkOf(HUNK_HEADER.exec(rows[at] ?? '')?.groups, lines)
+      }),
     ),
     isLarge: false,
   }
