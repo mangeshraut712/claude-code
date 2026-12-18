@@ -120,6 +120,31 @@ describe('register', () => {
     },
   )
 
+  test('directory containment is strict and respects path boundaries', () => {
+    expect(Hooks.isBelow('/', '/')).toBe(false)
+    expect(Hooks.isBelow('/pkg-other/file.ts', '/pkg')).toBe(false)
+    expect(Hooks.isBelow('/pkg/file.ts', '/pkg/')).toBe(true)
+  })
+
+  test('a Read under / attaches nested AGENTS.md once', async ($, on) => {
+    on('session.root', () => ({ value: '/' }))
+    on('session.cwd', () => ({ value: '/' }))
+    on('env.get', () => ({ value: undefined }))
+    on('tool.call', () => ({ result: 'file' }))
+    on('fs.ancestors', ($, e) => ({
+      value:
+        e.below === '/' && e.names.includes('AGENTS.md')
+          ? [Fixtures.ancestorOf('/pkg', 'AGENTS.md', '# package\n')]
+          : [],
+    }))
+
+    const read = { tool: 'Read', file_path: '/pkg/file.ts' }
+    expect((await $.tool.call(read)).context).toEqual([
+      'Contents of /pkg/AGENTS.md:\n\n# package\n',
+    ])
+    expect((await $.tool.call(read)).context).toBeUndefined()
+  })
+
   test('with no telemetry noun the start goes on untouched', async ($, on) => {
     const started = Fixtures.projectOf(
       on,
