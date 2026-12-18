@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { lifecycle, STALE_EXEMPT_LABELS, STALE_UPVOTE_THRESHOLD } from "./issue-lifecycle.ts";
+import { lifecycle, lifecycleComment, STALE_EXEMPT_LABELS, STALE_UPVOTE_THRESHOLD } from "./issue-lifecycle.ts";
 
 // --
 
@@ -49,8 +49,8 @@ const isStaleExempt = (issue: any) =>
   issue.labels?.some((l: any) => STALE_EXEMPT_LABELS.includes(l.name));
 
 async function markStale(owner: string, repo: string) {
-  const { days: staleDays, nudge } = lifecycle.find((l) => l.label === "stale")!;
-  const warning = `${nudge} This issue will be closed automatically if there's no activity within ${staleDays} days.`;
+  const stale = lifecycle.find((l) => l.label === "stale")!;
+  const staleDays = stale.days;
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - staleDays);
 
@@ -96,6 +96,7 @@ async function markStale(owner: string, repo: string) {
         console.log(`#${issue.number}: would label stale (${age}d inactive) — ${issue.title}`);
       } else {
         // Labels added with GITHUB_TOKEN don't trigger issue-lifecycle-comment.yml.
+        const warning = lifecycleComment(stale, issue.user?.login);
         await githubRequest(`${base}/comments`, "POST", { body: warning });
         await githubRequest(`${base}/labels`, "POST", { labels: ["stale"] });
         await new Promise((resolve) => setTimeout(resolve, 1000));

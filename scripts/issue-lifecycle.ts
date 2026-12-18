@@ -35,6 +35,22 @@ export const lifecycle = [
 
 export type LifecycleLabel = (typeof lifecycle)[number]["label"];
 
+export function lifecycleComment(
+  entry: (typeof lifecycle)[number],
+  author?: string,
+  labeledAt = new Date()
+): string {
+  if (entry.label !== "stale") {
+    return `${entry.nudge} This issue will be closed automatically if there's no activity within ${entry.days} days.`;
+  }
+
+  const deadline = new Date(labeledAt);
+  deadline.setUTCDate(deadline.getUTCDate() + entry.days);
+  const date = deadline.toISOString().slice(0, 10);
+  const mention = author ? `@${author}\n\n` : "";
+  return `${mention}${entry.nudge} If this is still happening, please leave a comment with an update to keep the issue open. Otherwise, it may be closed automatically on or after ${date} (UTC).`;
+}
+
 export const STALE_UPVOTE_THRESHOLD = 10;
 
 // Issues with any of these labels are never marked or closed as stale.
