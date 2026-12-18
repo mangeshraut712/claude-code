@@ -2,6 +2,7 @@ import type {
   Args,
   On,
   PaneOpenArgs,
+  PluginOptions,
   ResultOf,
   SessionMessage,
   Timer,
@@ -42,8 +43,10 @@ import Views from './views'
  * causes then wait after a slow one (refreshRestOf).
  *
  * @param on the engine's registrar
+ * @param options the diff plugin's settings
  */
-export function register(on: On) {
+export function register(on: On, options: PluginOptions = {}) {
+  const autoOpen = options.autoOpen !== false
   let host: Host | null = null
   let backend: Backend.Backend | null = null
   let ownBackend: Backend.Backend | null = null
@@ -1211,7 +1214,7 @@ export function register(on: On) {
   async function openOnFirstEdit(engine: Host): Promise<void> {
     const isTaken = () => isPaneOpen || hasAutoOpened
 
-    if (isTaken()) {
+    if (!autoOpen || isTaken()) {
       return
     }
 
@@ -1291,6 +1294,10 @@ export function register(on: On) {
   }
 
   async function openOnRestore(engine: Host): Promise<void> {
+    if (!autoOpen) {
+      return
+    }
+
     hasRestoredEdits = Turns.hasEditedTurn(
       await engine.messages().catch((): SessionMessage[] => []),
     )

@@ -18,7 +18,7 @@ built-in's list keys (`ctrl+up`/`ctrl+down`, `opt+up`/`opt+down`), and
 through Buttons that declare the engine's own actions. The pane refreshes
 as Claude edits and runs shell commands, and while it is open it polls
 the repository's HEAD so a commit or checkout made elsewhere shows too.
-The main loop's first successful edit of a session opens the pane by
+By default, the main loop's first successful edit of a session opens the pane by
 itself, as the built-in panel opens on its first checkpoint: where the
 layout docks it beside the transcript (the fullscreen layout, which each
 drawing's `viewport` says), the terminal is wide enough (144 columns when
@@ -28,6 +28,20 @@ a shell command never makes the first ask, and where the surface does not
 say, nothing opens by itself. A docked pane fetches before it opens, as the
 built-in panel primes its data, so it lands on `Loading diff…` only when a
 fetch was already running.
+
+To open the pane only with `/diff`, set `autoOpen` to `false` in the
+built-in plugin's options in `~/.claude/settings.json`. This also keeps the
+pane closed when you resume an edited session, even if you left it open.
+
+```json
+{
+  "pluginConfigs": {
+    "diff@builtin": {
+      "options": { "autoOpen": false }
+    }
+  }
+}
+```
 
 An open nobody asked for starts its own fetch, after any fetch already
 running. It opens the pane only if that fetch succeeds and lists a file, and
