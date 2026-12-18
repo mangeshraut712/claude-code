@@ -6,6 +6,13 @@
     "name": "Anthropic"
   },
   "userConfig": {
+    "userAgentsMd": {
+      "type": "boolean",
+      "title": "User AGENTS.md",
+      "description": "Load AGENTS.md from your Claude configuration directory as user instructions. In fallback mode, your user CLAUDE.md takes precedence. Only applies in modes that load AGENTS.md.",
+      "required": false,
+      "default": false
+    },
     "instructionFiles": {
       "type": "string",
       "title": "Project instructions",

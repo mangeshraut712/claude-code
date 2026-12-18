@@ -1,7 +1,7 @@
 # agents-md
 
 `AGENTS.md` read the way Claude Code reads `CLAUDE.md`, as a plugin, under
-one option, `instructionFiles`:
+the project option, `instructionFiles`:
 
 - `claude-md`: only `CLAUDE.md` is loaded, by the engine, as today. The plugin
   adds nothing.
@@ -10,7 +10,7 @@ one option, `instructionFiles`:
   `CLAUDE.md` would be. "Of its own" is read off what the engine loaded for
   the context: a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in any
   directory from the root down to the working directory leaves the whole
-  project to the engine, and the plugin stays out (the organization's managed
+  project to the engine, and the plugin skips project files (the organization's managed
   file, the person's `~/.claude/CLAUDE.md`, a `.claude/rules` file and an
   added directory's `CLAUDE.md` do not count, as the nested walk does not see
   them either). With none, every `AGENTS.md` and `.claude/AGENTS.md` on that
@@ -44,7 +44,7 @@ word on the files.
 importing `claude-code` and one another alone. `tests/` runs under
 `claude plugin test <this folder>`.
 
-## Setting the option
+## Setting the project option
 
 As a built-in its option is the `/config` row "Project instructions", a
 picker over the four values, each described there. By hand it is
@@ -73,7 +73,7 @@ no instruction files (`--bare` without `--add-dir`, `--safe-mode`,
 `CLAUDE_CODE_DISABLE_CLAUDE_MDS`) its walk finds none and it adds none,
 `CLAUDE.md` and `AGENTS.md` alike.
 
-The option was first keyed `projectInstructions`, with the values `claude`,
+The project option was first keyed `projectInstructions`, with the values `claude`,
 `agents-fallback`, `both` and `none`. A value still stored under that key is
 honoured for now while `instructionFiles` reads as its default: `none` as
 `managed-only`, `claude` as `claude-md`, `agents-fallback` as
@@ -86,12 +86,26 @@ old key is not read and the transcript says to remove it.
 Run from this folder instead (`claude --plugin-dir mods/agents-md`), the
 same entry is keyed `"agents-md"`.
 
+## User instructions
+
+Set `"userAgentsMd": true` alongside `instructionFiles` in the plugin's
+`options` to load `~/.claude/AGENTS.md` across projects, including those
+outside your home directory. If you set `CLAUDE_CONFIG_DIR`, use an absolute
+directory and put `AGENTS.md` there instead. The option defaults to false.
+
+The file and its imports appear as user instructions before project files.
+In `claude-md-or-agents-md`, a loaded user `CLAUDE.md` takes precedence over
+the user `AGENTS.md`, independently of project fallback. In
+`claude-md-and-agents-md`, both user files load, skipping paths already
+loaded and text already present in user instructions. The other two modes
+ignore this option. The engine's read restrictions still apply.
+
 ## What it hooks
 
 | event | what the hook does |
 | --- | --- |
 | `session.start` | in every mode: passes the start straight through and floats the usage row for the configured mode, never awaited; the first start of a load logs how a stored `projectInstructions` value is read. The session's start never waits on this plugin |
-| `prompt.context` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`: walks `$.fs.ancestors` for the `AGENTS.md` files above the working directory and answers them as `project` instruction files, each `@` import its own entry after its file, each placed where a project file of its directory stands (root first, before the first deeper project file, else after the last project file, before memory); files the engine already holds by path or by content are left out; under `claude-md-or-agents-md` it answers nothing when the project has a `CLAUDE.md` of its own (among the handed files, else found by a `$.fs.ancestors` walk, so a `CLAUDE.md` the engine loaded and then withheld still counts), and names the files it loaded in the debug log (`$.ui.log` with `to: "debug"`: `no CLAUDE.md found; AGENTS.md loaded: <paths>`, nothing in the transcript) once, and again after a move to another project root; handed unknown files (a hook above rewrote the `claudeMd` text) it adds nothing; the first context of a load sends the load row (counts) and the feature mark; under `managed-only` (matcher: a `project`, `local` or `user` file present): answers the list without those kinds |
+| `prompt.context` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`: walks `$.fs.ancestors` for the `AGENTS.md` files above the working directory and answers them as `project` instruction files, each `@` import its own entry after its file, each placed where a project file of its directory stands (root first, before the first deeper project file, else after the last project file, before memory); files the engine already holds by path or by content are left out; under `claude-md-or-agents-md` it adds no project files when the project has a `CLAUDE.md` of its own (among the handed files, else found by a `$.fs.ancestors` walk, so a `CLAUDE.md` the engine loaded and then withheld still counts), and names the files it loaded in the debug log (`$.ui.log` with `to: "debug"`: `no CLAUDE.md found; AGENTS.md loaded: <paths>`, nothing in the transcript) once, and again after a move to another project root; handed unknown files (a hook above rewrote the `claudeMd` text) it adds nothing; the first context of a load sends the load row (counts) and the feature mark; under `managed-only` (matcher: a `project`, `local` or `user` file present): answers the list without those kinds |
 | `agent.spawn` on `fork: true` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`: a fork the Agent tool starts shares its parent's prompt prefix, so the parent loop's delivered nested files are copied to the fork's loop and not attached to it again (a run that resumes a fork is passed on untouched, the fork keeping the set its own loop was given; a fork no tool call starts (`/fork`, `/subtask`, `/btw`'s fork key: an empty `tool_use_id`) starts from an empty set, since it may hold an older transcript than its parent's; a fork started in the same tool batch as a `Read` inherits that Read's file although its prefix holds a placeholder for it) |
 | `tool.call` on `Read` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`, for a file under the session's project root (`$.session.root()`, read live, so `/cd`, a host's directory change and worktree moves are followed and a moved root starts the delivered sets and the fallback decision over; a file elsewhere gets nothing, as the engine attaches no nested `CLAUDE.md` there; and nothing anywhere in a run where the engine attaches nothing to a turn, `--bare` with its `CLAUDE_CODE_SIMPLE` or `CLAUDE_CODE_DISABLE_ATTACHMENTS`, read on every Read through `$.env.get` as the engine reads them on every turn): walks only the directories strictly between the root and the read file (`$.fs.ancestors` with `below: root`, as the engine walks only those for a nested `CLAUDE.md`, never up to the filesystem root again) and attaches their `AGENTS.md` files not yet given to that agent loop, not already among the context's instruction files (by path or, for a project file, by text) and not claimed by a `CLAUDE.md` of the same directory (or imported by one), as `context` after the tool result, framed `Contents of <path>:` byte for byte as the engine frames a nested `CLAUDE.md`, whatever its size; each file once per loop and conversation (the context's recomputation after a compaction or `/clear` starts the count over), the context's files never; a Read that attached files sends the nested row. A `~` or `~/` path is read under the home directory as the Read tool reads it |
 

@@ -12,6 +12,7 @@ import Modes from './modes'
 import Names from './names'
 import Switches from './switches'
 import Telemetry from './telemetry'
+import { configDirOf, outsideConfig, withUserAgents } from './user-agents.js'
 
 /**
  * No files: what a walk not taken, or one that failed, found.
@@ -107,6 +108,10 @@ export function register(on: On, options: PluginOptions): void {
 
     const root = isFallback ? await $.session.root() : undefined
     rootSeen = root ?? rootSeen
+    const userDir =
+      options.userAgentsMd === true
+        ? await configDirOf($).catch(() => undefined)
+        : undefined
     let isWalkFailed = false
     // The walk, not only what was handed: the engine can withhold a project
     // CLAUDE.md it loaded, and the project still has one.
@@ -114,7 +119,7 @@ export function register(on: On, options: PluginOptions): void {
       root !== undefined &&
       (handed.some(file => Files.isClaudeFileOnWalk(file, root)) ||
         (await $.fs.ancestors({ names: Names.CLAUDE_NAMES }).then(
-          files => files.length > 0,
+          files => outsideConfig(files, userDir, 'CLAUDE.md').length > 0,
           () => {
             isWalkFailed = true
 
@@ -128,7 +133,11 @@ export function register(on: On, options: PluginOptions): void {
 
           return NONE
         })
-    const added = Files.unseenFiles(Files.filesOf(found), handed)
+    const files = userDir
+      ? await withUserAgents($, handed, userDir, isFallback)
+      : handed
+    const project = outsideConfig(found, userDir, 'AGENTS.md')
+    const added = Files.unseenFiles(Files.filesOf(project), files)
 
     if (!isCounted) {
       isCounted = true
@@ -158,7 +167,7 @@ export function register(on: On, options: PluginOptions): void {
       )
     }
 
-    const instructionFiles = Files.withProjectFiles(handed, added)
+    const instructionFiles = Files.withProjectFiles(files, added)
 
     return next({ ...e, instructionFiles }).finally(() => {
       given.clear()

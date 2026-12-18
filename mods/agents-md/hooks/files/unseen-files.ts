@@ -8,20 +8,22 @@ import { isProjectOwn } from './is-project-own.js'
  * twice.
  *
  * Leaves out one whose path is among the handed files (a CLAUDE.md that
- * `@`-imports AGENTS.md) or whose text equals a handed project file's (a
+ * `@`-imports AGENTS.md) or whose text equals a handed file's in the same scope (a
  * CLAUDE.md symlinked to AGENTS.md); other kinds' text does not count.
  *
  * @param candidates the AGENTS.md instruction files of a walk
  * @param handed the files the engine handed the hook
+ * @param sameScope which files count for comparison by text
  * @returns the candidates worth adding, in order
  */
 export function unseenFiles(
   candidates: readonly InstructionFile[],
   handed: readonly InstructionFile[],
+  sameScope = isProjectOwn,
 ): InstructionFile[] {
   const paths = new Set(handed.map(file => Frames.normalSpellingOf(file.path)))
   const texts = new Set(
-    handed.filter(isProjectOwn).map(file => file.content.trim()),
+    handed.filter(sameScope).map(file => file.content.trim()),
   )
   const kept: InstructionFile[] = []
 
