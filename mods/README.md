@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [next-replies](next-replies) example adds editable reply buttons
+above the prompt. Load it separately with `claude --plugin-dir mods/next-replies`.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with

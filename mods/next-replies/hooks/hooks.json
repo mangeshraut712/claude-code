@@ -1,0 +1,4 @@
+{
+  "description": "Offer editable replies above the prompt after an answer.",
+  "modules": ["./register.ts"]
+}

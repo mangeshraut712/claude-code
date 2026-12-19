@@ -1,0 +1,15 @@
+{
+  "name": "next-replies",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Show optional replies from Claude above the prompt for editing before sending.",
+  "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Show suggested replies",
+      "description": "Let Claude offer up to four editable replies at the end of a turn.",
+      "required": false,
+      "default": true
+    }
+  }
+}
