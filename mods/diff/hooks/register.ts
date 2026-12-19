@@ -1723,7 +1723,17 @@ export function register(on: On) {
     isToggling = true
 
     try {
-      return await togglePane(host, e.presentation)
+      const result = await togglePane(host, e.presentation)
+
+      if (e.origin.kind !== 'composer' || result.text === undefined) {
+        return result
+      }
+
+      // Even display-only command output puts the invocation in model requests.
+      // A transcript notice keeps both the toggle and its feedback local.
+      $.ui.log(result.text)
+
+      return {}
     } finally {
       isToggling = false
     }

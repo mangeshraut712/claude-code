@@ -2,15 +2,16 @@
 
 The diff pane as a plugin: `/diff` opens the session's uncommitted changes
 beside the transcript, one row per changed file and every file's hunks
-beneath, and closes it again; each toggle leaves `Diff panel shown` or
-`Diff panel hidden` in the transcript. Docked in a terminal, the header says
+beneath, and closes it again. Typing `/diff` leaves `Diff panel shown` or
+`Diff panel hidden` as a transcript notice. The command and its feedback
+stay out of model requests. Plugin and SDK calls still receive the text
+as the command result. Docked in a terminal, the header says
 `/diff to close` when it has room and the prompt has the keyboard. From the
 first docked open to the end of the session, `/diff` runs at once even while
-Claude is working, and the transcript line follows when the turn ends;
-without the fullscreen layout `/diff` waits for the turn to end. The header,
-the file list and its
-toggles stay put while the wheel moves the hunks under them three rows a
-tick, or the list a file a tick while the wheel is over a list longer than
+Claude is working. Without the fullscreen layout `/diff` waits for the turn
+to end. The header, file list and toggles stay put while the wheel moves
+the hunks under them three rows a tick, or the list a file a tick while
+the wheel is over a list longer than
 its eight rows (the plugin answers the pane's `ui.scroll` itself); a row's
 click puts that file's hunks at the top; the list also scrolls under the
 built-in's list keys (`ctrl+up`/`ctrl+down`, `opt+up`/`opt+down`), and

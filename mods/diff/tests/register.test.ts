@@ -196,16 +196,65 @@ describe('register', () => {
     after: expect.stringContaining('1 file changed'),
   }
 
+  function transcriptNotices(on: On) {
+    const notices: string[] = []
+
+    on('ui.log', ($, e) => {
+      if (e.to === 'transcript') notices.push(e.text)
+
+      return { value: undefined }
+    })
+
+    return notices
+  }
+
+  test('typed /diff keeps both toggles in the transcript alone', async ($, on) => {
+    const notices = transcriptNotices(on)
+    const world = Fixtures.inRepository(on)
+
+    await $.session.start(Fixtures.SESSION)
+
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    await world.clock.settle()
+
+    expect(notices).toEqual(['Diff panel shown', 'Diff panel hidden'])
+  })
+
+  test('plugin and SDK calls still receive the command result', async ($, on) => {
+    const notices = transcriptNotices(on)
+    const world = Fixtures.inRepository(on)
+
+    await $.session.start(Fixtures.SESSION)
+
+    const result = await $.command.run({
+      ...Fixtures.DIFF,
+      origin: { kind: 'plugin', name: 'example' },
+    })
+
+    const closed = await $.command.run({
+      ...Fixtures.DIFF,
+      origin: { kind: 'sdk' },
+    })
+
+    await world.clock.settle()
+    expect(result).toEqual({ text: 'Diff panel shown' })
+    expect(closed).toEqual({ text: 'Diff panel hidden' })
+    expect(notices).toEqual([])
+  })
+
   test('the start asks nothing of git and registers /diff', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on)
 
     await $.session.start(Fixtures.SESSION)
 
     expect(world.runs, "no git, as the built-in's start runs none").toEqual([])
 
-    expect(await $.command.run(Fixtures.DIFF), '/diff was registered').toEqual({
-      text: 'Diff panel shown',
-    })
+    expect(await $.command.run(Fixtures.DIFF), '/diff was registered').toEqual(
+      {},
+    )
+    expect(notices.at(-1)).toEqual('Diff panel shown')
   })
 
   test("git runs at the built-in's moments and no others", async ($, on) => {
@@ -484,6 +533,7 @@ describe('register', () => {
     expectTimedOutWaits($, on, {}))
 
   test('/diff reads at once, even while commands wait', async ($, on) => {
+    const notices = transcriptNotices(on)
     const { reads, clock, command } = await slowReads(
       $,
       on,
@@ -502,7 +552,8 @@ describe('register', () => {
 
     await clock.advance(Fixtures.SLOW_DIFF_MS)
 
-    expect(await reopening).toEqual({ text: 'Diff panel shown' })
+    expect(await reopening).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel shown')
   })
 
   test('an ask after one that opened nothing holds, then reads once', async ($, on) => {
@@ -997,6 +1048,7 @@ describe('register', () => {
   })
 
   test('/diff whose probe never answers probes once more', async ($, on) => {
+    const notices = transcriptNotices(on)
     const probes: (readonly string[])[] = []
     const clock = Fixtures.startsSession(on)
 
@@ -1022,14 +1074,14 @@ describe('register', () => {
 
     await clock.advance(Limits.GIT_TIMEOUT_MS)
 
-    expect(await ran).toEqual({
-      text: expect.stringContaining("isn't in a git repository"),
-    })
+    expect(await ran).toEqual({})
+    expect(notices.at(-1)).toContain("isn't in a git repository")
 
     expect(probes, 'then one more, which answered').toHaveLength(2)
   })
 
   test('two /diff typed together probe the repository once', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on)
 
     await $.session.start(Fixtures.SESSION)
@@ -1043,12 +1095,14 @@ describe('register', () => {
       run.argv.includes('--show-toplevel'),
     )
 
-    expect(first.text).toBe('Diff panel shown')
+    expect(first).toEqual({})
+    expect(notices).toEqual(['Diff panel shown'])
     expect(second.text, 'dropped while the first runs').toBeUndefined()
     expect(probes).toHaveLength(1)
   })
 
   test('outside a repository /diff says so, opens nothing', async ($, on) => {
+    const notices = transcriptNotices(on)
     const opened: string[] = []
 
     Fixtures.startsSession(on)
@@ -1062,21 +1116,22 @@ describe('register', () => {
 
     await $.session.start(Fixtures.SESSION)
 
-    const { text } = await $.command.run(Fixtures.DIFF)
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
-    expect(text).toContain("isn't in a git repository")
+    expect(notices.at(-1)).toContain("isn't in a git repository")
     expect(opened).toEqual([])
   })
 
   test('a git that never answers is not "no repository"', async ($, on) => {
+    const notices = transcriptNotices(on)
     Fixtures.startsSession(on)
     on('process.run', () => ({ deny: Fixtures.GIT_HUNG }))
 
     await $.session.start(Fixtures.SESSION)
 
-    const { text } = await $.command.run(Fixtures.DIFF)
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
-    expect(text).toContain("git didn't answer")
+    expect(notices.at(-1)).toContain("git didn't answer")
   })
 
   test('when the built-in holds /diff, the mod stands down', async ($, on) => {
@@ -1143,15 +1198,15 @@ describe('register', () => {
   })
 
   test('/diff opens the pane, unfocused, and says so', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on)
 
     await $.session.start(Fixtures.SESSION)
 
     expect(world.runs, 'the start ran nothing').toEqual([])
 
-    expect(await $.command.run(Fixtures.DIFF)).toEqual({
-      text: 'Diff panel shown',
-    })
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel shown')
 
     expect(world.runs[0]?.argv, '/diff found the repository first').toContain(
       '--show-toplevel',
@@ -1230,6 +1285,7 @@ describe('register', () => {
   })
 
   test('a /diff typed while one is still opening does nothing', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = slowGitWorld(on, Fixtures.REPOSITORY)
 
     await $.session.start(Fixtures.SESSION)
@@ -1245,13 +1301,13 @@ describe('register', () => {
 
     const [first, second] = await runs
 
-    expect(first.text).toBe('Diff panel shown')
+    expect(first).toEqual({})
+    expect(notices).toEqual(['Diff panel shown'])
     expect(second.text).toBeUndefined()
     expect(world.opened).toHaveLength(1)
 
-    expect((await $.command.run(Fixtures.DIFF)).text, 'the next one runs').toBe(
-      'Diff panel hidden',
-    )
+    expect(await $.command.run(Fixtures.DIFF), 'the next one runs').toEqual({})
+    expect(notices).toEqual(['Diff panel shown', 'Diff panel hidden'])
   })
 
   test('an edit that lands inside a /diff close opens nothing', async ($, on) => {
@@ -1293,6 +1349,7 @@ describe('register', () => {
   })
 
   test('/diff closes an open pane once the repository is gone', async ($, on) => {
+    const notices = transcriptNotices(on)
     const script = { ...Fixtures.REPOSITORY }
     const world = Fixtures.inRepository(on, script)
 
@@ -1309,17 +1366,18 @@ describe('register', () => {
     await $.command.run(Fixtures.CLEAR)
     await world.clock.advance(Fixtures.SETTLE_MS)
 
-    expect(await $.command.run(Fixtures.DIFF)).toEqual({
-      text: 'Diff panel hidden',
-    })
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel hidden')
   })
 
   test('off fullscreen, /diff opens the dialog, focused', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on)
 
     await $.session.start(Fixtures.SESSION)
 
     expect(await $.command.run(Fixtures.DIALOG_DIFF)).toEqual({})
+    expect(notices).toEqual([])
 
     expect(world.opened[0]).toEqual({
       id: 'diff',
@@ -1329,20 +1387,19 @@ describe('register', () => {
       focus: true,
     })
 
-    expect(await $.command.run(Fixtures.DIALOG_DIFF)).toEqual({
-      text: 'Diff dialog dismissed',
-    })
+    expect(await $.command.run(Fixtures.DIALOG_DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff dialog dismissed')
   })
 
   test('/diff again closes the pane and says so', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on)
 
     await $.session.start(Fixtures.SESSION)
     await $.command.run(Fixtures.DIFF)
 
-    expect(await $.command.run(Fixtures.DIFF)).toEqual({
-      text: 'Diff panel hidden',
-    })
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel hidden')
 
     expect(world.closed.map(pane => pane.id)).toEqual(['diff'])
   })
@@ -1481,6 +1538,7 @@ describe('register', () => {
   })
 
   test('checkpointing off in settings: edits open nothing', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on, Fixtures.REPOSITORY, {
       settings: { fileCheckpointingEnabled: false },
     })
@@ -1503,9 +1561,8 @@ describe('register', () => {
 
     expect(world.runs, 'so nothing was asked of the repository').toEqual([])
 
-    expect(await $.command.run(Fixtures.DIFF)).toEqual({
-      text: 'Diff panel shown',
-    })
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel shown')
   })
 
   test('checkpointing off by variable: edits open nothing', async ($, on) => {
@@ -1531,6 +1588,7 @@ describe('register', () => {
   })
 
   test('an open left waiting is withdrawn; /diff opens it', async ($, on) => {
+    const notices = transcriptNotices(on)
     let isNarrow = true
 
     const world = Fixtures.inRepository(on, Fixtures.REPOSITORY, {
@@ -1579,7 +1637,8 @@ describe('register', () => {
     expect(
       await $.command.run(Fixtures.diffAt(Limits.AUTO_OPEN_MIN_COLUMNS - 1)),
       '/diff opens it, where a pane believed open would have been hidden',
-    ).toEqual({ text: 'Diff panel shown' })
+    ).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel shown')
 
     await $.command.run(Fixtures.diffAt(Limits.AUTO_OPEN_MIN_COLUMNS - 1))
     await edit()
@@ -1670,6 +1729,7 @@ describe('register', () => {
   })
 
   test('when git diff fails, only /diff opens the pane', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on, {
       'rev-parse --path-format=absolute': '/work\n/work/.git\n/work/.git\n',
     })
@@ -1690,9 +1750,8 @@ describe('register', () => {
 
     expect(world.opened, 'no pane that would only say it failed').toEqual([])
 
-    expect(await $.command.run(Fixtures.DIFF)).toEqual({
-      text: 'Diff panel shown',
-    })
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel shown')
 
     expect(
       Fixtures.textOf(await $.ui.render(Fixtures.PANE)),
@@ -1922,6 +1981,7 @@ describe('register', () => {
   })
 
   test('an open nothing draws yet is kept until drawn', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on, Fixtures.REPOSITORY, {
       isLeftUnseen: () => true,
     })
@@ -1936,7 +1996,8 @@ describe('register', () => {
     expect(
       await $.command.run(Fixtures.DIALOG_DIFF),
       'said as it is, with no word of a terminal to resize',
-    ).toEqual({ text: Names.AWAITS_SURFACE_TEXT })
+    ).toEqual({})
+    expect(notices.at(-1)).toEqual(Names.AWAITS_SURFACE_TEXT)
 
     await world.clock.advance(Limits.HEAD_POLL_MS + Fixtures.SETTLE_MS)
 
@@ -1980,7 +2041,8 @@ describe('register', () => {
     expect(
       await $.command.run(Fixtures.DIALOG_DIFF),
       'believed open all along, so /diff closes it',
-    ).toEqual({ text: 'Diff dialog dismissed' })
+    ).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff dialog dismissed')
   })
 
   test('while it waits unseen an edit reads nothing', async ($, on) => {
@@ -2305,6 +2367,7 @@ describe('register', () => {
   })
 
   test('/diff during the read leaves one pane open', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = slowGitWorld(on, { ...Fixtures.REPOSITORY })
 
     world.slow.isOn = true
@@ -2321,9 +2384,8 @@ describe('register', () => {
 
     await world.clock.advance(Fixtures.SETTLE_MS)
 
-    expect(await $.command.run(Fixtures.DIFF)).toEqual({
-      text: 'Diff panel shown',
-    })
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
+    expect(notices.at(-1)).toEqual('Diff panel shown')
 
     await world.clock.advance(10 * Fixtures.SLOW_DIFF_MS)
 
@@ -2614,6 +2676,7 @@ describe('register', () => {
   })
 
   test('no repository is an answer kept until /clear', async ($, on) => {
+    const notices = transcriptNotices(on)
     const { 'rev-parse --path-format=absolute': worktree = '', ...notYet } =
       Fixtures.oneSecret()
 
@@ -2627,16 +2690,16 @@ describe('register', () => {
 
     await $.session.start(Fixtures.WORKTREE_SESSION)
 
-    const before = await $.command.run(Fixtures.DIFF)
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
     script['rev-parse --path-format=absolute'] = worktree
 
-    const again = await $.command.run(Fixtures.DIFF)
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
     const probesKept = probesOf()
 
     await $.command.run(Fixtures.CLEAR)
 
-    const after = await $.command.run(Fixtures.DIFF)
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
     await world.clock.advance(Fixtures.SETTLE_MS)
     await $.ui.render(Fixtures.PANE)
@@ -2648,14 +2711,14 @@ describe('register', () => {
     await world.clock.advance(Fixtures.SETTLE_MS)
     await third
 
-    expect(before.text).toContain("isn't in a git repository")
+    expect(notices[0]).toContain("isn't in a git repository")
 
-    expect(again.text, "kept, as the built-in's answer is").toContain(
+    expect(notices[1], "kept, as the built-in's answer is").toContain(
       "isn't in a git repository",
     )
 
     expect(probesKept, 'one probe answered both').toBe(1)
-    expect(after.text, '/clear forgot it').toBe('Diff panel shown')
+    expect(notices[2], '/clear forgot it').toBe('Diff panel shown')
     expect(world.opened[0]?.id).toBe('diff')
     expect(probesOf(), 'then one more, pinned from there on').toBe(2)
 
@@ -2697,6 +2760,7 @@ describe('register', () => {
   })
 
   test('a git that cannot start is an answer, not a timeout', async ($, on) => {
+    const notices = transcriptNotices(on)
     const runs: Args<'process.run'>[] = []
 
     Fixtures.startsSession(on)
@@ -2711,14 +2775,15 @@ describe('register', () => {
 
     await $.session.start(Fixtures.WORKTREE_SESSION)
 
-    const { text } = await $.command.run(Fixtures.DIFF)
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({})
     const probes = runs.filter(run => run.argv.includes('--show-toplevel'))
 
-    expect(text).toContain("isn't in a git repository")
+    expect(notices.at(-1)).toContain("isn't in a git repository")
     expect(probes, "this /diff's alone; no retry").toHaveLength(1)
   })
 
   test('/diff on a narrow terminal: the resize line', async ($, on) => {
+    const notices = transcriptNotices(on)
     const world = Fixtures.inRepository(on, Fixtures.oneSecret())
 
     await $.session.start(Fixtures.WORKTREE_SESSION)
@@ -2731,7 +2796,8 @@ describe('register', () => {
 
     await $.command.run(Fixtures.diffAt(Limits.OPEN_MIN_COLUMNS))
 
-    expect(narrow.text).toContain(
+    expect(narrow).toEqual({})
+    expect(notices[0]).toContain(
       'Resize your terminal to at least 110 columns to show the diff panel',
     )
 
@@ -3054,20 +3120,21 @@ describe('register', () => {
     })
 
     test('a system named late is found by the next /diff', async ($, on) => {
+      const notices = transcriptNotices(on)
       const { acme, world } = inAcme(on)
 
       acme.isNamed = false
 
       await $.session.start(Fixtures.SESSION)
 
-      const before = await $.command.run(Fixtures.DIFF)
+      expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
       acme.isNamed = true
 
-      const after = await $.command.run(Fixtures.DIFF)
+      expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
-      expect(before.text).toContain("isn't in a git repository")
-      expect(after.text).toBe('Diff panel shown')
+      expect(notices[0]).toContain("isn't in a git repository")
+      expect(notices[1]).toBe('Diff panel shown')
       expect(world.runs, 'git was asked once').toHaveLength(1)
     })
 
@@ -3607,6 +3674,7 @@ describe('register', () => {
     })
 
     test('in the home folder, edited ones alone', async ($, on) => {
+      const notices = transcriptNotices(on)
       const { session, world } = withAdded(
         on,
         [],
@@ -3617,7 +3685,7 @@ describe('register', () => {
       session.root = '/apis'
       await $.session.start({ ...Fixtures.SESSION, cwd: '/apis' })
 
-      const before = await $.command.run(Fixtures.DIFF)
+      expect(await $.command.run(Fixtures.DIFF)).toEqual({})
 
       await $.tool.call({
         tool: 'Edit',
@@ -3628,7 +3696,7 @@ describe('register', () => {
 
       const pane = await opened($, world)
 
-      expect(before.text).toContain("isn't in a git repository")
+      expect(notices[0]).toContain("isn't in a git repository")
       expect(await pane.drawn()).toContain('other.ts')
       expect(await pane.names(), "Claude's own notes aside").toEqual([])
     })
