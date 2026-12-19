@@ -1,0 +1,16 @@
+{
+  "name": "prompt-jumps",
+  "version": "0.1.0",
+  "author": { "name": "Mangesh Raut" },
+  "description": "Jump between your prompts in fullscreen terminal chat.",
+  "userConfig": {
+    "shortcuts": {
+      "type": "string",
+      "title": "Prompt navigation shortcuts",
+      "description": "Use F7 and F8 or Alt+PageUp and Alt+PageDown to jump to the previous and next prompts.",
+      "options": ["off", "function-keys", "alt-page"],
+      "default": "off",
+      "required": false
+    }
+  }
+}

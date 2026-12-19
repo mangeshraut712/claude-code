@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [prompt-jumps](prompt-jumps) example adds keyboard navigation
+between user prompts in fullscreen terminal chat. Its shortcuts start disabled.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with
