@@ -45,13 +45,7 @@ export function segmentsOf(
     const lineRows = hunk.lines.map(line =>
       Math.max(
         1,
-        Math.ceil(
-          Layout.cellWidth(
-            Layout.sanitizeLine(
-              line.slice(1).replaceAll('\t', ' '.repeat(Layout.TAB_WIDTH)),
-            ),
-          ) / room,
-        ),
+        Math.ceil(Layout.cellWidth(Layout.sanitizeLine(line.slice(1))) / room),
       ),
     )
 
@@ -76,7 +70,7 @@ export function segmentsOf(
   function fileOf(entry: Entries.BodyEntry): Segment[] {
     const detail = Entries.detailModelOf(entry, model)
     const notes = Detail.placeholderOf(detail)
-    const splits = (entry.body?.hunks ?? []).map(splitOf)
+    const splits = (detail.body?.hunks ?? []).map(splitOf)
 
     const isTruncated =
       entry.body?.isTruncated === true ||

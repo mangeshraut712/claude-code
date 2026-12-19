@@ -152,11 +152,38 @@ one that may lie elsewhere it says that it can't be attached.
 
 `hooks/register.ts` is the module; everything under `hooks/` is its parts.
 
+## Tab width in the terminal
+
+To display each tab as four spaces, add the following to your user settings
+or a file passed to `--settings`. When loading this folder with
+`--plugin-dir mods/diff`, use `"diff"` in place of `"diff@builtin"`.
+
+```json
+{
+  "pluginConfigs": {
+    "diff@builtin": {
+      "options": { "tabWidth": 4 }
+    }
+  }
+}
+```
+
+Choose a whole number from 1 through 8, or omit `tabWidth` to keep the
+renderer’s default. The setting applies to both terminal `/diff` layouts,
+Edit and Write result previews, text file Read previews and completed
+fenced code blocks. Each tab takes the same number of spaces, including
+tabs in the middle of a line.
+
+Files, stored tool results and the patch sent by the ask button keep their
+original tabs. The engine draws permission prompts separately. Desktop
+views and permission prompts keep their usual tab width.
+
 ## What it hooks
 
 | event | what the hook does |
 | --- | --- |
 | `session.start` | Binds the engine once and registers `/diff` (a session where another `/diff` is listed leaves the plugin idle); asks `vcs.detect` for the git root its directory is under and keeps it through `/clear` and `/resume` (the directory itself where none is named); runs no git, as `/diff` or the first edit pins the repository there when it comes; off its dispatch, reads the transcript, and for a resumed session whose turns edited opens the pane as the first edit would. |
+| `ui.render` of `CodeBlock`, `ToolUse` and `ToolResult` | With `tabWidth` set, expands tabs in completed terminal code blocks and Read, Edit and Write previews. |
 | `ui.render` of `PromptHint` | Reads the terminal's width and whether its layout docks a pane, which decide whether the first edit opens the pane. |
 | `ui.render` of `Pane` | Draws the pane: docked, the repositories' tabs, header, base line, source picker, file list and toggles over the window of hunks; inline, the dialog. |
 | `command.run` of `diff` | Pins the repository when none is and the pane is closed, opens or closes the pane (focused and closing on Escape without the fullscreen layout), says which, and remembers the choice; a run that starts before the last one has finished does nothing. |

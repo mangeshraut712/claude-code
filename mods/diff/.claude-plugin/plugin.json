@@ -4,5 +4,15 @@
   "description": "The diff pane as a plugin: /diff opens the session's uncommitted changes beside the transcript, file by file with their hunks, refreshed as Claude edits and runs commands; the first edit opens it where the terminal is wide enough, and a file's ask button rides its hunks on the next prompt.",
   "author": {
     "name": "Anthropic"
+  },
+  "userConfig": {
+    "tabWidth": {
+      "type": "number",
+      "title": "Tab width in terminal code previews and diffs",
+      "description": "Spaces per tab (1–8). Leave unset to keep the terminal renderer’s default.",
+      "required": false,
+      "min": 1,
+      "max": 8
+    }
   }
 }

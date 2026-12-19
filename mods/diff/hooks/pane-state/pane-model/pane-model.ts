@@ -15,6 +15,7 @@ import type { Source } from '../source'
  * dialog's view, and the docked scroll in its last box.
  */
 export type PaneModel = {
+  tabExpansion?: string
   words: Backend.BackendWords
   baseModes: readonly Git.BaseMode[]
   isLoading: boolean

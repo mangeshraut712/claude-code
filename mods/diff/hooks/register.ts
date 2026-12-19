@@ -2,6 +2,7 @@ import type {
   Args,
   On,
   PaneOpenArgs,
+  PluginOptions,
   ResultOf,
   SessionMessage,
   Timer,
@@ -28,6 +29,7 @@ import PaneToggle from './pane-toggle'
 import Record from './record'
 import { refreshRestOf } from './refresh-rest-of'
 import { rootsBelowOf } from './roots-below-of'
+import { tabExpansionOf, withPreviewTabs } from './tab-width'
 import Tools from './tools'
 import Turns from './turns'
 import Views from './views'
@@ -42,8 +44,10 @@ import Views from './views'
  * causes then wait after a slow one (refreshRestOf).
  *
  * @param on the engine's registrar
+ * @param options the person's diff display settings
  */
-export function register(on: On) {
+export function register(on: On, options: PluginOptions = {}) {
+  const tabExpansion = tabExpansionOf(options.tabWidth)
   let host: Host | null = null
   let backend: Backend.Backend | null = null
   let ownBackend: Backend.Backend | null = null
@@ -1613,6 +1617,35 @@ export function register(on: On) {
     return next(e)
   })
 
+  if (tabExpansion) {
+    on(
+      'ui.render',
+      { component: 'CodeBlock', surface: 'terminal' },
+      ($, e, next) => {
+        const { source, isClosed } = e.props
+        return isClosed && source.includes('\t')
+          ? next({
+              ...e,
+              props: {
+                ...e.props,
+                source: source.replaceAll('\t', tabExpansion),
+              },
+            })
+          : next(e)
+      },
+    )
+
+    on(
+      'ui.render',
+      {
+        component: ['ToolUse', 'ToolResult'],
+        surface: 'terminal',
+        props: { tool: ['Edit', 'Write', 'Read'] },
+      },
+      ($, e, next) => next(withPreviewTabs(e, tabExpansion)),
+    )
+  }
+
   on('ui.render', { component: 'PromptHint' }, ($, e, next) => {
     if (isOnPaneSurface(e)) {
       const { viewport } = e
@@ -1669,6 +1702,7 @@ export function register(on: On) {
     model = {
       ...model,
       placement,
+      tabExpansion: e.surface === 'terminal' ? tabExpansion : undefined,
       place: {
         ...model.place,
         columns: Math.max(

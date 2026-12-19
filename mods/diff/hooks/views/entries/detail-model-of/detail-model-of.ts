@@ -19,7 +19,20 @@ export const detailModelOf = (
   displayPath: entry.displayPath,
   isUntracked: entry.isUntracked,
   isBinary: entry.isBinary,
-  body: entry.body,
+  body: drawnBody(entry.body, model.tabExpansion),
   isArmed: model.armedPath === entry.path,
   isTurnFile: PaneState.pickedTurnOf(model) !== undefined,
 })
+
+/** Expand before either layout measures, splits or truncates the hunks.
+ * Keep the original body for Ask and for the next surface to draw it. */
+function drawnBody(body: BodyEntry['body'], tab?: string): BodyEntry['body'] {
+  if (!body || !tab) return body
+  return {
+    ...body,
+    hunks: body.hunks.map(hunk => ({
+      ...hunk,
+      lines: hunk.lines.map(line => line.replaceAll('\t', tab)),
+    })),
+  }
+}
