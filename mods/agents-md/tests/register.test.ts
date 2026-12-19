@@ -73,6 +73,59 @@ describe('register', () => {
     expect(started.debugLines).toEqual([])
   })
 
+  test(
+    'managed-only drops ancestor and project instructions but keeps managed files and memory',
+    { options: { instructionFiles: 'managed-only' } },
+    async ($, on) => {
+      const started = Fixtures.projectOf(
+        on,
+        [Fixtures.ancestorOf('/repo', '.claude/AGENTS.md', 'ancestor')],
+        [],
+      )
+      const managed = {
+        path: '/etc/claude-code/CLAUDE.md',
+        kind: 'managed' as const,
+        content: 'policy',
+      }
+      const memory = {
+        path: '/memory/MEMORY.md',
+        kind: 'memory' as const,
+        content: 'notes',
+      }
+
+      on('prompt.context', ($, e) => ({
+        blocks: e.blocks,
+        instructionFiles: e.instructionFiles,
+      }))
+
+      const context = await $.prompt.context({
+        blocks: BLOCKS,
+        instructionFiles: [
+          managed,
+          {
+            path: '/home/user/.claude/CLAUDE.md',
+            kind: 'user',
+            content: 'user',
+          },
+          {
+            path: '/repo/.claude/CLAUDE.md',
+            kind: 'project',
+            content: 'parent',
+          },
+          {
+            path: '/repo/a/b/CLAUDE.local.md',
+            kind: 'local',
+            content: 'local',
+          },
+          memory,
+        ],
+      })
+
+      expect(context.instructionFiles).toEqual([managed, memory])
+      expect(started.walks).toEqual([])
+    },
+  )
+
   test('a failed walk leaves the context as handed', async ($, on) => {
     Fixtures.unreadableProjectOf(on)
 

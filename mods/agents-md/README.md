@@ -86,6 +86,47 @@ old key is not read and the transcript says to remove it.
 Run from this folder instead (`claude --plugin-dir mods/agents-md`), the
 same entry is keyed `"agents-md"`.
 
+## Starting a session without ancestor instructions
+
+`--setting-sources project,local` selects which settings Claude Code reads.
+Claude Code still looks for instructions in parent directories, including
+`~/.claude/` when you start under your home directory. **Exclude both
+filenames.** With the default mode, excluding only `CLAUDE.md` can leave
+`AGENTS.md` as the fallback.
+
+To skip those two files and keep project instructions, save this as
+`session.json`. Replace `/Users/alex` with your absolute home directory.
+For a symlink, use the path of the link itself.
+
+```json
+{
+  "claudeMdExcludes": [
+    "/Users/alex/.claude/CLAUDE.md",
+    "/Users/alex/.claude/AGENTS.md"
+  ]
+}
+```
+
+Start a new session with
+`claude --setting-sources project,local --settings ./session.json`.
+Add paths for any other ancestor files you want to skip.
+
+To omit all user, project and local instructions from the initial context,
+enable the built-in plugin and use this as `session.json` instead.
+
+```json
+{
+  "pluginConfigs": {
+    "agents-md@builtin": {
+      "options": { "instructionFiles": "managed-only" }
+    }
+  }
+}
+```
+
+Managed instructions and memory remain. A later `Read` can still attach
+a nested `CLAUDE.md`.
+
 ## What it hooks
 
 | event | what the hook does |
@@ -164,3 +205,5 @@ it, with nothing in the transcript, a project with a `CLAUDE.md` of its own is
 left to the engine without a walk, a failed walk leaves the context as handed,
 and the start hands `$.telemetry` the mode row alone where a test seats a
 provider for that noun, and goes on untouched where none is seated.
+It also checks that `managed-only` keeps managed files and memory, drops
+user, project and local files, and never searches for `AGENTS.md`.
