@@ -1,0 +1,4 @@
+{
+  "description": "Show Markdown source in the terminal transcript.",
+  "modules": ["./register.ts"]
+}

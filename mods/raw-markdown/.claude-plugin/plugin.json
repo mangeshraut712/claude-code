@@ -1,0 +1,15 @@
+{
+  "name": "raw-markdown",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Read the Markdown source of terminal prompts and replies, including inline code, links and tables.",
+  "userConfig": {
+    "rawMarkdown": {
+      "type": "boolean",
+      "title": "Show raw Markdown",
+      "description": "Keep Markdown markers visible in your terminal prompts and Claude's replies.",
+      "required": false,
+      "default": true
+    }
+  }
+}

@@ -15,6 +15,9 @@ source, published as it is built into the binary.
 | [`hipaa-default`](hipaa-default) | Refuses a plugin's or a settings hook's own call to an MCP or connector tool that an administrator blocked, or to any tool, file or process where a managed deny rule covers the call, with no prompt, unless it is the organization's. | First of all, for an organization under HIPAA, unless managed `enabledPlugins` turns it off |
 | [`easel`](easel) | Draws charts in the transcript: a chart tool for Claude, and automatic charts under MCP results that are metrics over time. | Built in |
 
+[`raw-markdown`](raw-markdown) is an optional example. Load it separately
+to keep Markdown markers visible in terminal prompts and replies.
+
 Each folder is a complete plugin: `.claude-plugin/plugin.json`, a
 `hooks/hooks.json` naming the module, and TypeScript under `hooks/` typed
 against the plugin API's declarations (`import type … from 'claude-code'`),
