@@ -16,12 +16,14 @@ import { drawnLineOf } from './drawn-line-of'
  *
  * @param hunks the file's hunks
  * @param room the characters and nodes the pane's bodies have left
+ * @param showWhitespace whether to mark spaces and tabs before fitting lines
  * @returns the sources in order, whether any line was left out or cut, and
  *   the room after them
  */
 export function codeBlocksOf(
   hunks: readonly Git.Hunk[],
   room: Types.BodyRoom,
+  showWhitespace = false,
 ): Types.CodeBody {
   const sources: string[] = []
 
@@ -34,7 +36,9 @@ export function codeBlocksOf(
   })
 
   for (const hunk of hunks) {
-    const lines = hunk.lines.filter(Git.isBodyLine).map(drawnLineOf)
+    const lines = hunk.lines
+      .filter(Git.isBodyLine)
+      .map(line => drawnLineOf(line, showWhitespace))
     const split = subHunksOf({ ...hunk, lines }, MAX_CODE_CHARS)
     isTruncated ||= split.isTruncated
 

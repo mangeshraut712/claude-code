@@ -15,6 +15,7 @@ export const detailModelOf = (
   model: PaneState.PaneModel,
 ): DetailModel => ({
   words: model.words,
+  showWhitespace: model.showWhitespace,
   path: entry.path,
   displayPath: entry.displayPath,
   isUntracked: entry.isUntracked,

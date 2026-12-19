@@ -32,10 +32,14 @@ export function detailView(
   const { Box, Text, Code } = kit.ui
   const placeholder = placeholderOf(detail)
 
-  const code = codeBlocksOf(placeholder ? [] : (detail.body?.hunks ?? []), {
-    chars: room.chars - Layout.sanitizeName(detail.displayPath).length,
-    nodes: room.nodes - FILE_FRAME_NODES,
-  })
+  const code = codeBlocksOf(
+    placeholder ? [] : (detail.body?.hunks ?? []),
+    {
+      chars: room.chars - Layout.sanitizeName(detail.displayPath).length,
+      nodes: room.nodes - FILE_FRAME_NODES,
+    },
+    detail.showWhitespace,
+  )
 
   const isTruncated = detail.body?.isTruncated === true || code.isTruncated
   const path = Layout.sanitizeName(detail.path).slice(-MAX_CODE_CHARS)

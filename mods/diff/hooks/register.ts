@@ -2,6 +2,7 @@ import type {
   Args,
   On,
   PaneOpenArgs,
+  PluginOptions,
   ResultOf,
   SessionMessage,
   Timer,
@@ -42,8 +43,9 @@ import Views from './views'
  * causes then wait after a slow one (refreshRestOf).
  *
  * @param on the engine's registrar
+ * @param options the person's diff display settings
  */
-export function register(on: On) {
+export function register(on: On, options: PluginOptions = {}) {
   let host: Host | null = null
   let backend: Backend.Backend | null = null
   let ownBackend: Backend.Backend | null = null
@@ -1669,6 +1671,8 @@ export function register(on: On) {
     model = {
       ...model,
       placement,
+      showWhitespace:
+        e.surface === 'terminal' && options.showWhitespace === true,
       place: {
         ...model.place,
         columns: Math.max(

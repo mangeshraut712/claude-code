@@ -61,6 +61,22 @@ dismissed`; toasts show while it is up, as beside the docked pane. A file's
 ask button arms that file: its hunks ride the next prompt as context, once.
 A past turn's files have no ask button.
 
+To see whitespace in the terminal's docked pane and inline dialog, set
+`showWhitespace` in the diff plugin's options (off by default):
+
+```json
+{
+  "pluginConfigs": {
+    "diff@builtin": {
+      "options": { "showWhitespace": true }
+    }
+  }
+}
+```
+
+A space appears as `·` and a tab as `→` padded to four columns. The markers
+are for display only. The ask button sends the original whitespace.
+
 The pane compares the working tree against HEAD, split at the session's
 start (the default; the start the engine gives in `$.session.usage()`, so a
 resumed session keeps its first and `/clear` begins anew), against HEAD

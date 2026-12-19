@@ -1,15 +1,21 @@
 import Layout from '../../../layout'
 
+const MARKED_TAB = '→'.padEnd(Layout.TAB_WIDTH)
+
 /**
- * A hunk line made safe for a `Code` source: its marker and its tabs kept,
- * the engine laying tabs out as it does every diff it draws.
- *
- * Between the tabs sanitizeLine's rule holds: every control, format and
- * invisible character dropped, so nothing can reorder or hide the line.
- *
- * @param line a body line, its `+`, `-` or space marker first
- * @returns the drawable line
+ * Keep the diff marker, including a context line's leading space. Mark
+ * whitespace only in the displayed content, before measuring and splitting
+ * it, so a tab still occupies the same number of columns.
  */
-export const drawnLineOf = (line: string) =>
-  line.slice(0, 1) +
-  line.slice(1).split('\t').map(Layout.sanitizeLine).join('\t')
+export function drawnLineOf(line: string, showWhitespace = false) {
+  const marker = line.slice(0, 1)
+  const body = line.slice(1)
+
+  if (showWhitespace) {
+    const marked = body.replaceAll(' ', '·').replaceAll('\t', MARKED_TAB)
+
+    return marker + Layout.sanitizeLine(marked)
+  }
+
+  return marker + body.split('\t').map(Layout.sanitizeLine).join('\t')
+}

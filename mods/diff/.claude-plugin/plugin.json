@@ -4,5 +4,14 @@
   "description": "The diff pane as a plugin: /diff opens the session's uncommitted changes beside the transcript, file by file with their hunks, refreshed as Claude edits and runs commands; the first edit opens it where the terminal is wide enough, and a file's ask button rides its hunks on the next prompt.",
   "author": {
     "name": "Anthropic"
+  },
+  "userConfig": {
+    "showWhitespace": {
+      "type": "boolean",
+      "title": "Show whitespace in terminal diffs",
+      "description": "Mark spaces with · and tabs with → in the terminal /diff pane.",
+      "required": false,
+      "default": false
+    }
   }
 }

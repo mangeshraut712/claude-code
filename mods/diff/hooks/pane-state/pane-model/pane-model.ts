@@ -26,6 +26,7 @@ export type PaneModel = {
   unknownReason: string | null
   requestedMode: Git.BaseMode
   selectedPath: string | null
+  showWhitespace?: boolean
   isNoiseShown: boolean
   isPreSessionShown: boolean
   source: Source

@@ -18,4 +18,5 @@ export type DetailModel = {
   body: Git.FileHunks | null | undefined
   isArmed: boolean
   isTurnFile?: boolean
+  showWhitespace?: boolean
 }

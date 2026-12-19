@@ -68,7 +68,9 @@ export function segmentsOf(
     Detail.subHunksOf(
       {
         ...hunk,
-        lines: hunk.lines.filter(Git.isBodyLine).map(Detail.drawnLineOf),
+        lines: hunk.lines
+          .filter(Git.isBodyLine)
+          .map(line => Detail.drawnLineOf(line, model.showWhitespace)),
       },
       Detail.MAX_CODE_CHARS,
     )
