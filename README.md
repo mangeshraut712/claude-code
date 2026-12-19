@@ -45,6 +45,8 @@ For more installation options, uninstall steps, and troubleshooting, see the [se
 
 2. Navigate to your project directory and run `claude`.
 
+    To include part of a file in your prompt, add a line number or range to an `@` mention. For example, `@src/auth.ts#L42` attaches just line 42. The range `@src/auth.ts#L20-45` attaches 26 lines (20 through 45, inclusive) with the file path and line numbers.
+
 ## Plugins
 
 Anthropic's Claude Code plugins are developed in [claude-plugins-official](https://github.com/anthropics/claude-plugins-official). See the [plugins directory](./plugins/README.md) for more about plugins.

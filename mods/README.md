@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [mention-lines](mention-lines) example suggests the line selector
+when you type `#` after a file mention. Load it with `claude --plugin-dir mods/mention-lines`.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with

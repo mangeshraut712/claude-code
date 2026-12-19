@@ -1,0 +1,6 @@
+{
+  "name": "mention-lines",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Suggest the line selector after a file mention ending in #."
+}

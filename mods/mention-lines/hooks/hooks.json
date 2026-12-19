@@ -1,0 +1,4 @@
+{
+  "description": "Complete @file# with the line selector.",
+  "modules": ["./register.ts"]
+}
