@@ -1,0 +1,6 @@
+{
+  "name": "gitdir-diff",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Keep the session's separate Git directory out of Bash edit diffs."
+}

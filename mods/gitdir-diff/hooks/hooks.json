@@ -1,0 +1,4 @@
+{
+  "description": "Exclude Git metadata from Bash edit summaries.",
+  "modules": ["./register.ts"]
+}
