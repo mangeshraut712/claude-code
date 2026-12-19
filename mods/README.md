@@ -2,8 +2,8 @@
 
 A mod is a Claude Code plugin whose behaviour lives in a hooks module: one
 `register(on, options)` entry that hooks the engine's events as functions
-`($, e, next)`. These seven ship inside Claude Code; this folder is their
-source, published as it is built into the binary.
+`($, e, next)`. The seven mods in the table ship inside Claude Code. This
+folder contains their source and an optional example.
 
 | Mod | What it does | Seated |
 | --- | --- | --- |
@@ -21,6 +21,12 @@ against the plugin API's declarations (`import type … from 'claude-code'`),
 kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
+
+## Optional example
+
+[code-fences](code-fences) keeps a code block’s language tag out of the
+terminal output, even when the highlighter has no grammar for that language.
+Load it for a session with `claude --plugin-dir mods/code-fences`.
 
 ## Testing
 

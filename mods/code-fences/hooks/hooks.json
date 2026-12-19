@@ -1,0 +1,4 @@
+{
+  "description": "Render completed, language-tagged fences with the terminal's Code element.",
+  "modules": ["./register.ts"]
+}

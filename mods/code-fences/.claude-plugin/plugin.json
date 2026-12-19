@@ -1,0 +1,6 @@
+{
+  "name": "code-fences",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Show fenced code in terminal replies without a language label that could be mistaken for a line of code."
+}
