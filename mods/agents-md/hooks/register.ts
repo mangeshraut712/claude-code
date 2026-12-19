@@ -121,14 +121,20 @@ export function register(on: On, options: PluginOptions): void {
             return true
           },
         )))
+    const walkFailed = () => {
+      isWalkFailed = true
+      return NONE
+    }
     const found = isClaudeProject
       ? NONE
-      : await $.fs.ancestors({ names: Names.AGENTS_NAMES }).catch(() => {
-          isWalkFailed = true
-
-          return NONE
-        })
-    const added = Files.unseenFiles(Files.filesOf(found), handed)
+      : await $.fs.ancestors({ names: Names.AGENTS_NAMES }).catch(walkFailed)
+    const extra = await addedDirectoryFiles(
+      $,
+      handed,
+      isFallback,
+      walkFailed,
+    ).catch(walkFailed)
+    const added = Files.unseenFiles(Files.filesOf([...found, ...extra]), handed)
 
     if (!isCounted) {
       isCounted = true
@@ -149,7 +155,9 @@ export function register(on: On, options: PluginOptions): void {
     if (isFirstLoad) {
       rootLogged = root
       $.ui.log(
-        'no CLAUDE.md found; AGENTS.md loaded: ' +
+        (extra.length > 0
+          ? 'AGENTS.md loaded: '
+          : 'no CLAUDE.md found; AGENTS.md loaded: ') +
           added
             .filter(file => file.parent === undefined)
             .map(file => file.path)
@@ -276,6 +284,64 @@ export function register(on: On, options: PluginOptions): void {
         }
       : result
   })
+}
+
+/**
+ * Each --add-dir root gets its own fallback decision. Limit the walk to
+ * that directory: "of" ends it at the file's directory and "below" excludes
+ * the parent. The engine applies its read rules, exclusions and imports.
+ */
+async function addedDirectoryFiles(
+  $: EngineInterface,
+  handed: readonly InstructionFile[],
+  isFallback: boolean,
+  onFailure: () => void,
+): Promise<readonly FsAncestor[]> {
+  const flag = await $.env.get('CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD')
+  if (!Switches.isSwitchedOn(flag)) {
+    return NONE
+  }
+
+  const { value } = await $.state.get({ plugin: 'engine', key: 'rules' })
+  const found: FsAncestor[] = []
+  for (const { path, source } of value?.directories ?? []) {
+    if (source !== 'cli') {
+      continue
+    }
+
+    const scope = {
+      of: Frames.absoluteOf('AGENTS.md', path),
+      below: Frames.absoluteOf('..', path),
+    }
+    try {
+      if (isFallback) {
+        const hasClaude = handed.some(
+          file =>
+            Files.isProjectOwn(file) &&
+            file.parent === undefined &&
+            Names.CLAUDE_NAMES.some(name =>
+              Frames.isFileAt(file, Frames.absoluteOf(name, path)),
+            ),
+        )
+        if (
+          hasClaude ||
+          (await $.fs.ancestors({ ...scope, names: Names.CLAUDE_NAMES }))
+            .length > 0
+        ) {
+          continue
+        }
+      }
+
+      const agents = await $.fs.ancestors({
+        ...scope,
+        names: Names.AGENTS_NAMES,
+      })
+      found.push(...agents)
+    } catch {
+      onFailure()
+    }
+  }
+  return found
 }
 
 /**

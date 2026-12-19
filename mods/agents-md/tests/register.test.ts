@@ -1,3 +1,4 @@
+import type { On } from 'claude-code'
 import { describe, expect, mock, test, tier } from 'claude-code/testing'
 
 import Hooks from '../hooks'
@@ -71,6 +72,133 @@ describe('register', () => {
     expect(started.walks).toEqual([])
     expect(started.lines).toEqual([])
     expect(started.debugLines).toEqual([])
+  })
+
+  describe('--add-dir', () => {
+    function setup(on: On, flag: string, unreadable?: string) {
+      Fixtures.startedOf(on)
+      mock.env(on, { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: flag })
+      on('state.get', { plugin: 'engine', key: 'rules' }, () => ({
+        value: {
+          value: {
+            rules: [],
+            directories: [
+              { path: '/extra', source: 'cli' },
+              { path: '/configured', source: 'userSettings' },
+              { path: '/other', source: 'cli' },
+            ],
+          },
+          version: 1,
+        },
+      }))
+      const walks: string[] = []
+      on('fs.ancestors', ($, e) => {
+        if (!e.of) {
+          return { value: [] }
+        }
+
+        const dir = e.of
+          .replaceAll('\\', '/')
+          .replace(/^[A-Za-z]:/, '')
+          .replace(/\/[^/]+$/, '')
+        walks.push(dir)
+        if (dir === unreadable) {
+          throw new Error('directory unavailable')
+        }
+
+        if (!e.below) {
+          return { value: [Fixtures.ancestorOf('/', 'AGENTS.md', 'outside')] }
+        }
+
+        const value = e.names.includes('AGENTS.md')
+          ? [Fixtures.ancestorOf(dir, 'AGENTS.md', dir)]
+          : dir === '/other'
+            ? [Fixtures.ancestorOf(dir, 'CLAUDE.md', 'other')]
+            : []
+        return { value }
+      })
+      on('prompt.context', ($, e) => ({
+        blocks: e.blocks,
+        instructionFiles: e.instructionFiles,
+      }))
+      return walks
+    }
+
+    test('each added directory has its own CLAUDE.md fallback decision', async ($, on) => {
+      const walks = setup(on, '1')
+      const main = {
+        path: '/repo/a/b/CLAUDE.md',
+        kind: 'project' as const,
+        content: 'main',
+      }
+      const context = await $.prompt.context({
+        blocks: BLOCKS,
+        instructionFiles: [main],
+      })
+      expect(context.instructionFiles).toEqual([
+        main,
+        { path: '/extra/AGENTS.md', kind: 'project', content: '/extra' },
+      ])
+      expect(walks).not.toContain('/configured')
+    })
+
+    test('a failed walk leaves other added directories available', async ($, on) => {
+      const walks = setup(on, '1', '/other')
+      const context = await $.prompt.context({
+        blocks: BLOCKS,
+        instructionFiles: [],
+      })
+      expect(walks).toContain('/other')
+      expect(context.instructionFiles?.map(file => file.path)).toEqual([
+        '/extra/AGENTS.md',
+      ])
+    })
+
+    test('a handed CLAUDE.md takes precedence even if absent on disk', async ($, on) => {
+      const walks = setup(on, '1')
+      const handed = [
+        {
+          path: '/extra/.claude/CLAUDE.md',
+          kind: 'project' as const,
+          content: 'held',
+        },
+      ]
+      const context = await $.prompt.context({
+        blocks: BLOCKS,
+        instructionFiles: handed,
+      })
+      expect(context.instructionFiles).toEqual(handed)
+      expect(walks).not.toContain('/extra')
+    })
+
+    test('the switch off leaves added directories unread', async ($, on) => {
+      const walks = setup(on, '0')
+      const context = await $.prompt.context({
+        blocks: BLOCKS,
+        instructionFiles: [],
+      })
+      expect(context.instructionFiles).toEqual([])
+      expect(walks).toEqual([])
+    })
+
+    test(
+      'both mode loads AGENTS.md beside CLAUDE.md in an added directory',
+      { options: { instructionFiles: 'claude-md-and-agents-md' } },
+      async ($, on) => {
+        setup(on, 'true')
+        const context = await $.prompt.context({
+          blocks: BLOCKS,
+          instructionFiles: [
+            { path: '/other/CLAUDE.md', kind: 'project', content: 'other' },
+          ],
+        })
+        expect(context.instructionFiles?.map(file => file.path)).toEqual([
+          '/other/CLAUDE.md',
+          '/extra/AGENTS.md',
+          '/other/AGENTS.md',
+        ])
+      },
+    )
   })
 
   test('a failed walk leaves the context as handed', async ($, on) => {

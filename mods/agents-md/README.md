@@ -9,8 +9,8 @@ one option, `instructionFiles`:
   of its own gets its `AGENTS.md` files instead, loaded exactly where and how
   `CLAUDE.md` would be. "Of its own" is read off what the engine loaded for
   the context: a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in any
-  directory from the root down to the working directory leaves the whole
-  project to the engine, and the plugin stays out (the organization's managed
+  directory from the root down to the working directory leaves the primary
+  project to the engine (the organization's managed
   file, the person's `~/.claude/CLAUDE.md`, a `.claude/rules` file and an
   added directory's `CLAUDE.md` do not count, as the nested walk does not see
   them either). With none, every `AGENTS.md` and `.claude/AGENTS.md` on that
@@ -86,25 +86,41 @@ old key is not read and the transcript says to remove it.
 Run from this folder instead (`claude --plugin-dir mods/agents-md`), the
 same entry is keyed `"agents-md"`.
 
+## Added directories
+
+Set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` to include instructions
+from directories passed with `--add-dir`. The plugin looks for `AGENTS.md`
+and `.claude/AGENTS.md` in each added directory without walking up to its
+parents. Directories granted through settings alone do not participate.
+
+The default mode decides separately for each added directory. A `CLAUDE.md`,
+`.claude/CLAUDE.md` or `CLAUDE.local.md` there takes precedence over its
+`AGENTS.md` files. A `CLAUDE.md` in the working directory leaves this choice
+unchanged. In `claude-md-and-agents-md` mode both kinds load together.
+
 ## What it hooks
 
 | event | what the hook does |
 | --- | --- |
 | `session.start` | in every mode: passes the start straight through and floats the usage row for the configured mode, never awaited; the first start of a load logs how a stored `projectInstructions` value is read. The session's start never waits on this plugin |
-| `prompt.context` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`: walks `$.fs.ancestors` for the `AGENTS.md` files above the working directory and answers them as `project` instruction files, each `@` import its own entry after its file, each placed where a project file of its directory stands (root first, before the first deeper project file, else after the last project file, before memory); files the engine already holds by path or by content are left out; under `claude-md-or-agents-md` it answers nothing when the project has a `CLAUDE.md` of its own (among the handed files, else found by a `$.fs.ancestors` walk, so a `CLAUDE.md` the engine loaded and then withheld still counts), and names the files it loaded in the debug log (`$.ui.log` with `to: "debug"`: `no CLAUDE.md found; AGENTS.md loaded: <paths>`, nothing in the transcript) once, and again after a move to another project root; handed unknown files (a hook above rewrote the `claudeMd` text) it adds nothing; the first context of a load sends the load row (counts) and the feature mark; under `managed-only` (matcher: a `project`, `local` or `user` file present): answers the list without those kinds |
+| `prompt.context` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`: walks `$.fs.ancestors` for the `AGENTS.md` files on the working directory's path and in opted-in [added directories](#added-directories) and answers them as `project` instruction files, each `@` import its own entry after its file, each placed where a project file of its directory stands (root first, before the first deeper project file, else after the last project file, before memory); files the engine already holds by path or by content are left out; under `claude-md-or-agents-md` it skips the primary walk for `AGENTS.md` when the project has a `CLAUDE.md` of its own (among the handed files, else found by a `$.fs.ancestors` walk, so a `CLAUDE.md` the engine loaded and then withheld still counts), and names the files it loaded in the debug log (`$.ui.log` with `to: "debug"`: `AGENTS.md loaded: <paths>` prefixed with `no CLAUDE.md found;` for the primary walk alone, nothing in the transcript) once, and again after a move to another project root; handed unknown files (a hook above rewrote the `claudeMd` text) it adds nothing; the first context of a load sends the load row (counts) and the feature mark; under `managed-only` (matcher: a `project`, `local` or `user` file present): answers the list without those kinds |
 | `agent.spawn` on `fork: true` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`: a fork the Agent tool starts shares its parent's prompt prefix, so the parent loop's delivered nested files are copied to the fork's loop and not attached to it again (a run that resumes a fork is passed on untouched, the fork keeping the set its own loop was given; a fork no tool call starts (`/fork`, `/subtask`, `/btw`'s fork key: an empty `tool_use_id`) starts from an empty set, since it may hold an older transcript than its parent's; a fork started in the same tool batch as a `Read` inherits that Read's file although its prefix holds a placeholder for it) |
 | `tool.call` on `Read` | under `claude-md-or-agents-md` and `claude-md-and-agents-md`, for a file under the session's project root (`$.session.root()`, read live, so `/cd`, a host's directory change and worktree moves are followed and a moved root starts the delivered sets and the fallback decision over; a file elsewhere gets nothing, as the engine attaches no nested `CLAUDE.md` there; and nothing anywhere in a run where the engine attaches nothing to a turn, `--bare` with its `CLAUDE_CODE_SIMPLE` or `CLAUDE_CODE_DISABLE_ATTACHMENTS`, read on every Read through `$.env.get` as the engine reads them on every turn): walks only the directories strictly between the root and the read file (`$.fs.ancestors` with `below: root`, as the engine walks only those for a nested `CLAUDE.md`, never up to the filesystem root again) and attaches their `AGENTS.md` files not yet given to that agent loop, not already among the context's instruction files (by path or, for a project file, by text) and not claimed by a `CLAUDE.md` of the same directory (or imported by one), as `context` after the tool result, framed `Contents of <path>:` byte for byte as the engine frames a nested `CLAUDE.md`, whatever its size; each file once per loop and conversation (the context's recomputation after a compaction or `/clear` starts the count over), the context's files never; a Read that attached files sends the nested row. A `~` or `~/` path is read under the home directory as the Read tool reads it |
 
 ## What it calls on `$`
 
 `fs.ancestors` (with each found file's `parts`: the file and its imports
-apart; with `below` on a Read; it finds nothing on a thin client, whose
-workspace files are remote, as the engine's own walk does), `session.root`,
-`session.cwd`, `env.get` (`HOME` and `USERPROFILE`, once per load, the
-profile first on a Windows spelling of the working directory, so a `~/` path
+apart, with `below` on a Read or for an added directory), `session.root`,
+`session.cwd`, `state.get` (engine rules for added directories when enabled),
+`env.get` (`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` on each context,
+`HOME` and `USERPROFILE` once per load, the profile first on a Windows
+spelling of the working directory, so a `~/` path
 the model hands a Read resolves where the Read tool reads it; `CLAUDE_CODE_SIMPLE`
 and `CLAUDE_CODE_DISABLE_ATTACHMENTS` on every Read), `ui.log`,
 `telemetry.log` and `telemetry.mark`.
+
+On a thin client the workspace files are remote, so `fs.ancestors` finds
+nothing, as with the engine's own walk.
 
 `$.telemetry` is the [telemetry](../telemetry) plugin's noun; where that
 plugin is not seated the calls find no noun and are dropped without a trace,
@@ -139,8 +155,8 @@ names a loader fact a plugin cannot reach through the events it has today.
    not re-announced.
 3. Paths compare by spelling; the engine resolves a symlinked alias of the
    working directory before deciding a file is inside it.
-4. `--add-dir` directories contribute no `AGENTS.md`, where the engine can
-   load their `CLAUDE.md`.
+4. Nested `AGENTS.md` attachments on `Read` stay within the session's project
+   root, even with `--add-dir`.
 5. `/memory` and the `#` shortcut do not know `AGENTS.md` files, and the
    engine's own initial-load row does not count them (this plugin's
    `agents_md_load` row does).
