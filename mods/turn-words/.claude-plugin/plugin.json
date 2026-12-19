@@ -1,0 +1,6 @@
+{
+  "name": "turn-words",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Use the configured language for terminal spinner and turn-completion words."
+}

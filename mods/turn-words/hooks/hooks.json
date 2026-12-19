@@ -1,0 +1,4 @@
+{
+  "description": "Localize the terminal's working and completion words without replacing its timing display.",
+  "modules": ["./register.ts"]
+}
