@@ -1,0 +1,4 @@
+{
+  "description": "Add a copy action to fenced code in terminal replies.",
+  "modules": ["./register.ts"]
+}

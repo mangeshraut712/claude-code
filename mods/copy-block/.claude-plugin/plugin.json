@@ -1,0 +1,6 @@
+{
+  "name": "copy-block",
+  "author": { "name": "Mangesh Raut" },
+  "version": "0.1.0",
+  "description": "Copy a fenced code block from a Claude Code terminal reply without selecting rendered text."
+}
