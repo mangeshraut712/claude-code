@@ -1,0 +1,4 @@
+{
+  "description": "Extend ambiguous slash commands to their longest common prefix in the terminal.",
+  "modules": ["./register.ts"]
+}

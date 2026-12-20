@@ -1,0 +1,6 @@
+{
+  "name": "command-prefix",
+  "version": "0.1.0",
+  "author": { "name": "Mangesh Raut" },
+  "description": "Complete the shared part of slash command names on the first Tab."
+}

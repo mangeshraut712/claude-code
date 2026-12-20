@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [command-prefix](command-prefix) example lets Tab complete
+the shared part of a slash command before choosing a specific command.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with
