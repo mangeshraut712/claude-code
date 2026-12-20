@@ -1,0 +1,6 @@
+{
+  "name": "history-highlight",
+  "version": "0.1.0",
+  "description": "Restore slash command highlighting when moving down through terminal prompt history.",
+  "author": { "name": "Mangesh Raut" }
+}

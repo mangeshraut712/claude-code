@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [history-highlight](history-highlight) example restores slash
+command coloring when navigating down through terminal prompt history.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with

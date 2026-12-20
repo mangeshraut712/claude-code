@@ -1,0 +1,4 @@
+{
+  "description": "Highlight a recognized slash command on history recall.",
+  "modules": ["./register.ts"]
+}
