@@ -1,13 +1,18 @@
 import type { UiKeyInput } from 'claude-code'
 
-type Direction = 1 | -1 | 'last'
+type Direction = 1 | -1 | 'last' | 'previousResponse' | 'nextResponse'
 
 export function directionOf(
   shortcuts: 'function-keys' | 'alt-page' | 'off',
   event: UiKeyInput,
   lastPrompt: 'off' | 'f6' | 'alt-end' = 'off',
+  responses = false,
 ): Direction | undefined {
   if (event.action || event.ctrl || event.shift) return
+  if (responses && !event.meta) {
+    if (event.key === 'f9') return 'previousResponse'
+    if (event.key === 'f10') return 'nextResponse'
+  }
   if (lastPrompt === 'f6' && event.key === 'f6' && !event.meta) return 'last'
   if (lastPrompt === 'alt-end' && event.key === 'end' && event.meta)
     return 'last'
@@ -21,21 +26,35 @@ export function directionOf(
   }
 }
 
-type Prompt = { id: string; index: number }
+type Destination = { id: string; index: number }
 
 // Retain positions and IDs in first-render order, never the message text.
 export class Navigation {
   private readonly order = new Map<string, number>()
-  private readonly prompts: Prompt[] = []
+  private readonly prompts: Destination[] = []
+  private readonly responses: Destination[] = []
   private readonly visible = new Map<number, number>()
   private target?: number
+  private awaitingResponse = true
 
-  observe(id: string, isPrompt: boolean, first: number | undefined): void {
+  observe(
+    id: string,
+    kind: 'prompt' | 'response' | 'other',
+    first: number | undefined,
+  ): void {
     let index = this.order.get(id)
     if (index === undefined) {
       index = this.order.size
       this.order.set(id, index)
-      if (isPrompt) this.prompts.push({ id, index })
+      // One turn can have several blocks marked isFirstOfReply. Only a
+      // newly observed composer prompt starts another turn.
+      if (kind === 'prompt') {
+        this.prompts.push({ id, index })
+        this.awaitingResponse = true
+      } else if (kind === 'response' && this.awaitingResponse) {
+        this.responses.push({ id, index })
+        this.awaitingResponse = false
+      }
     }
     if (this.visible.get(index) === first) return
     if (first === undefined) this.visible.delete(index)
@@ -51,23 +70,27 @@ export class Navigation {
       this.target = latest?.index
       return latest?.id
     }
-    if (!this.prompts.length || !this.visible.size) return undefined
+    const destinations =
+      direction === 'previousResponse' || direction === 'nextResponse'
+        ? this.responses
+        : this.prompts
+    if (!destinations.length || !this.visible.size) return undefined
+    const forward = direction === 1 || direction === 'nextResponse'
     const top = Math.min(...this.visible.keys())
     const start = this.target ?? top
-    // Reveal a clipped prompt before moving to an earlier one.
+    // Reveal a clipped row before moving to an earlier one.
     const clipped =
       this.target === undefined && (this.visible.get(top) ?? 0) > 0
-    const prompt =
-      direction === 1
-        ? this.prompts.find(p => p.index > start)
-        : this.prompts.findLast(
-            p => p.index < start || (clipped && p.index === start),
-          )
-    if (!prompt) return direction === 1 ? null : undefined
+    const destination = forward
+      ? destinations.find(p => p.index > start)
+      : destinations.findLast(
+          p => p.index < start || (clipped && p.index === start),
+        )
+    if (!destination) return forward ? null : undefined
 
     // Another key can arrive before the new viewport is reported.
-    this.target = prompt.index
-    return prompt.id
+    this.target = destination.index
+    return destination.id
   }
 
   cancel(): void {

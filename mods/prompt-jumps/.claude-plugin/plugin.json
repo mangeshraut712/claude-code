@@ -1,9 +1,16 @@
 {
   "name": "prompt-jumps",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": { "name": "Mangesh Raut" },
-  "description": "Jump between your prompts in fullscreen terminal chat.",
+  "description": "Jump between prompts and assistant replies in fullscreen terminal chat.",
   "userConfig": {
+    "responses": {
+      "type": "boolean",
+      "title": "Assistant reply shortcuts",
+      "description": "Use F9 and F10 to jump to the previous and next assistant replies in fullscreen chat.",
+      "default": false,
+      "required": false
+    },
     "lastPrompt": {
       "type": "string",
       "title": "Jump to the latest prompt",

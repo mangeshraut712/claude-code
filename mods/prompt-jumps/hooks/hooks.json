@@ -1,4 +1,4 @@
 {
-  "description": "Scroll between prompts from the fullscreen terminal input.",
+  "description": "Scroll between prompts and assistant replies from the fullscreen terminal input.",
   "modules": ["./register.ts"]
 }
