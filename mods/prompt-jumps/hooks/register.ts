@@ -2,8 +2,15 @@ import type { On, PluginOptions } from 'claude-code'
 import { directionOf, Navigation } from './navigation.js'
 
 export function register(on: On, options: PluginOptions): void {
-  const shortcuts = options.shortcuts
-  if (shortcuts !== 'function-keys' && shortcuts !== 'alt-page') return
+  const shortcuts =
+    options.shortcuts === 'function-keys' || options.shortcuts === 'alt-page'
+      ? options.shortcuts
+      : 'off'
+  const lastPrompt =
+    options.lastPrompt === 'f6' || options.lastPrompt === 'alt-end'
+      ? options.lastPrompt
+      : 'off'
+  if (shortcuts === 'off' && lastPrompt === 'off') return
   let nav = new Navigation()
 
   on('session.load', async ($, e, next) => {
@@ -15,12 +22,12 @@ export function register(on: On, options: PluginOptions): void {
   on(
     'ui.render',
     {
+      // Only relative navigation needs the position of other rows.
       component: [
         'UserMessage',
-        'AssistantMessage',
-        'ToolUse',
-        'ToolResult',
-        'ToolGroup',
+        ...(shortcuts === 'off'
+          ? []
+          : (['AssistantMessage', 'ToolUse', 'ToolResult', 'ToolGroup'] as const)),
       ],
       surface: 'terminal',
     },
@@ -36,11 +43,16 @@ export function register(on: On, options: PluginOptions): void {
     },
   )
 
+  const keys: string[] = []
+  if (lastPrompt === 'f6') keys.push('f6')
+  if (lastPrompt === 'alt-end') keys.push('end')
+  if (shortcuts === 'function-keys') keys.push('f7', 'f8')
+  if (shortcuts === 'alt-page') keys.push('pageup', 'pagedown')
   on(
     'ui.key',
-    { component: 'Prompt', key: ['f7', 'f8', 'pageup', 'pagedown'] },
+    { component: 'Prompt', key: keys },
     async ($, e, next) => {
-      const direction = directionOf(shortcuts, e)
+      const direction = directionOf(shortcuts, e, lastPrompt)
       if (!direction) return next(e)
       const target = nav.move(direction)
       if (target === undefined) return next(e)

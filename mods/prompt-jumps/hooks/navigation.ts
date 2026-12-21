@@ -1,15 +1,21 @@
 import type { UiKeyInput } from 'claude-code'
 
+type Direction = 1 | -1 | 'last'
+
 export function directionOf(
-  shortcuts: 'function-keys' | 'alt-page',
+  shortcuts: 'function-keys' | 'alt-page' | 'off',
   event: UiKeyInput,
-): 1 | -1 | undefined {
+  lastPrompt: 'off' | 'f6' | 'alt-end' = 'off',
+): Direction | undefined {
   if (event.action || event.ctrl || event.shift) return
+  if (lastPrompt === 'f6' && event.key === 'f6' && !event.meta) return 'last'
+  if (lastPrompt === 'alt-end' && event.key === 'end' && event.meta)
+    return 'last'
   if (shortcuts === 'alt-page') {
     if (!event.meta) return
     if (event.key === 'pageup') return -1
     if (event.key === 'pagedown') return 1
-  } else if (!event.meta) {
+  } else if (shortcuts === 'function-keys' && !event.meta) {
     if (event.key === 'f7') return -1
     if (event.key === 'f8') return 1
   }
@@ -38,7 +44,13 @@ export class Navigation {
   }
 
   // null means follow the bottom. undefined leaves the key to the host.
-  move(direction: 1 | -1): string | null | undefined {
+  move(direction: Direction): string | null | undefined {
+    // A direct jump is independent of the scroll position and any pending move.
+    if (direction === 'last') {
+      const latest = this.prompts.at(-1)
+      this.target = latest?.index
+      return latest?.id
+    }
     if (!this.prompts.length || !this.visible.size) return undefined
     const top = Math.min(...this.visible.keys())
     const start = this.target ?? top
