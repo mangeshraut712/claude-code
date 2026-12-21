@@ -149,4 +149,64 @@ describe('register', () => {
     })
     expect((await $.ui.render(reply('## Setup'))).type).toBe('Box')
   })
+
+  test(
+    'prompt-only mode preserves shell comments and leaves replies formatted',
+    { options: { promptsOnly: true } },
+    async $ => {
+      const text = '# Test\necho **hello**'
+      expect(await $.ui.render(prompt(text))).toMatchObject({
+        type: 'Box',
+        children: [
+          { type: 'Text', children: ['You'] },
+          { type: 'Text', children: [text] },
+        ],
+      })
+      for (const first of [true, false]) {
+        expect((await $.ui.render(reply('## Heading', first))).type).toBe(
+          'engine',
+        )
+      }
+    },
+  )
+
+  test(
+    'the master switch still disables literal prompts',
+    { options: { rawMarkdown: false, promptsOnly: true } },
+    async $ => {
+      expect((await $.ui.render(prompt('# Test'))).type).toBe('engine')
+      expect((await $.ui.render(reply('## Heading'))).type).toBe('engine')
+    },
+  )
+
+  test('changing scope redraws replies and preserves the prompt', async ($, on) => {
+    let redraws = 0
+    on('config.set', ($, e) => ({ value: e.value }))
+    on('ui.invalidate', { event: 'ui.render' }, () => {
+      redraws++
+      return { value: undefined }
+    })
+    for (const key of [
+      'raw-markdown.promptsOnly',
+      'raw-markdown@inline.promptsOnly',
+    ]) {
+      for (const value of [true, false]) {
+        await $.config.set({ ...toggle(value), key })
+        expect((await $.ui.render(prompt('# Test'))).type).toBe('Box')
+        expect((await $.ui.render(reply('## Heading'))).type).toBe(
+          value ? 'engine' : 'Box',
+        )
+      }
+    }
+    expect(redraws).toBe(4)
+  })
+
+  test('a denied scope change preserves the previous reply view', async ($, on) => {
+    on('config.set', () => ({ deny: 'unchanged' }))
+    const key = 'raw-markdown.promptsOnly'
+    expect(await $.config.set({ ...toggle(true), key })).toMatchObject({
+      deny: 'unchanged',
+    })
+    expect((await $.ui.render(reply('## Heading'))).type).toBe('Box')
+  })
 })

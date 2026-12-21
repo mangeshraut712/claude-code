@@ -16,7 +16,7 @@ source, published as it is built into the binary.
 | [`easel`](easel) | Draws charts in the transcript: a chart tool for Claude, and automatic charts under MCP results that are metrics over time. | Built in |
 
 [`raw-markdown`](raw-markdown) is an optional example. Load it separately
-to keep Markdown markers visible in terminal prompts and replies.
+to keep Markdown markers visible in terminal prompts and, optionally, replies.
 
 Each folder is a complete plugin: `.claude-plugin/plugin.json`, a
 `hooks/hooks.json` naming the module, and TypeScript under `hooks/` typed

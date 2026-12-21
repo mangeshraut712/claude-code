@@ -19,8 +19,23 @@ Markdown** to switch views. You can also type either command directly.
 /config raw-markdown.rawMarkdown=true
 ```
 
-Claude Code saves the preference. Load the mod again in later sessions to
-use it. Screen reader mode works independently of this switch.
+## Keep only your prompts literal
+
+With **Show raw Markdown** on, run the following command in Claude Code.
+
+```text
+/config raw-markdown.promptsOnly=true
+```
+
+Send `# Test`. The echoed prompt keeps the leading `#`, so a shell comment
+still looks like a comment. Claude's replies keep their usual formatting,
+including headings and inline code.
+
+Use `/config raw-markdown.promptsOnly=false` to show the source of both
+prompts and replies again. This is the default. Turning **Show raw Markdown**
+off restores the normal view for both, without losing your prompts-only
+preference. Claude Code saves both settings for later sessions with the mod
+loaded. Screen reader mode works independently.
 
 ## Scope
 

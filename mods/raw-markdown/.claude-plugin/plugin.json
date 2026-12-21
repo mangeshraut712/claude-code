@@ -1,15 +1,24 @@
 {
   "name": "raw-markdown",
-  "author": { "name": "Mangesh Raut" },
-  "version": "0.1.0",
-  "description": "Read the Markdown source of terminal prompts and replies, including inline code, links and tables.",
+  "author": {
+    "name": "Mangesh Raut"
+  },
+  "version": "0.2.0",
+  "description": "Read terminal prompts as plain text and optionally show Markdown source in replies.",
   "userConfig": {
     "rawMarkdown": {
       "type": "boolean",
       "title": "Show raw Markdown",
-      "description": "Keep Markdown markers visible in your terminal prompts and Claude's replies.",
+      "description": "Keep Markdown markers visible in the terminal transcript.",
       "required": false,
       "default": true
+    },
+    "promptsOnly": {
+      "type": "boolean",
+      "title": "Show raw Markdown only in my prompts",
+      "description": "When raw Markdown is on, keep Claude's replies formatted.",
+      "required": false,
+      "default": false
     }
   }
 }
