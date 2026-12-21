@@ -1,0 +1,4 @@
+{
+  "description": "Run the native effort command after an interactive model change.",
+  "modules": ["./register.ts"]
+}

@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [model-effort](model-effort) example runs `/model opus high`
+as two native commands in terminal chat.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with
