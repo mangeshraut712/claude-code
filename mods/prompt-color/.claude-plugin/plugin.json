@@ -1,0 +1,6 @@
+{
+  "name": "prompt-color",
+  "version": "0.1.0",
+  "description": "Color terminal drafts using promptText from the active custom theme.",
+  "author": { "name": "Mangesh Raut" }
+}

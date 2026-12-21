@@ -22,6 +22,9 @@ kept here in `types/`. To read one running from source:
 
     claude --plugin-dir mods/diff
 
+The optional [prompt-color](prompt-color) mod colors terminal drafts using a
+custom theme. Load it separately with `claude --plugin-dir mods/prompt-color`.
+
 ## Testing
 
 A mod's tests are in its `tests/` folder, and run with
